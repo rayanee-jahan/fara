@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فاکتور سفارش | انتشارات فرا</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<style>
+:root{--ink:#22302b;--green:#0e6e5c;--green-deep:#083730;--gold:#c9a227;--line:#e7e0d2}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Vazirmatn",Tahoma,sans-serif;background:#f2f0ea;color:var(--ink);line-height:1.9;padding:20px}
+.sheet{max-width:800px;margin:auto;background:#fff;border-radius:16px;padding:36px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--green);padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand .mark{font-size:2.6rem}
+.brand h1{font-size:1.35rem;color:var(--green-deep)}
+.brand small{color:#5b6b64;font-size:.8rem;display:block}
+.meta{text-align:left;font-size:.85rem;color:#5b6b64}
+.meta b{color:var(--ink)}
+h2{font-size:1.05rem;margin:22px 0 10px;color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{background:var(--green);color:#fff;padding:10px;font-size:.82rem}
+td{padding:9px 10px;border-bottom:1px solid #eee}
+tr.total td{background:#f7f5ef;font-weight:900;color:var(--green-deep)}
+.cust{background:#faf8f3;border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:.9rem;margin:14px 0;line-height:2.1}
+.notice{margin-top:22px;background:rgba(201,162,39,.1);border:1.5px dashed var(--gold);border-radius:12px;padding:12px 18px;font-size:.82rem;color:#7a5d0a;line-height:2}
+.btns{display:flex;gap:10px;margin-top:24px;justify-content:center}
+button{padding:12px 30px;border-radius:999px;border:none;font-family:inherit;font-weight:800;font-size:.92rem;cursor:pointer}
+.print{background:var(--green);color:#fff}
+.back{background:transparent;border:1.5px solid var(--line);color:#5b6b64}
+.badge{display:inline-block;padding:3px 14px;border-radius:999px;font-size:.75rem;font-weight:700;background:#fff3cd;color:#7a5d0a}
+@media print{
+  body{background:#fff;padding:0}
+  .sheet{box-shadow:none;border-radius:0;max-width:100%}
+  .btns{display:none}
+  .sheet::after{content:'این فاکتور به‌صورت الکترونیکی صادر شده و نیاز به مهر و امضا ندارد.';display:block;text-align:center;font-size:.72rem;color:#999;margin-top:26px}
+}
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet">
+  <div style="text-align:center;color:#5b6b64;padding:40px">در حال دریافت اطلاعات فاکتور…</div>
+</div>
+
+<script src="shop-config.js"></script>
+<script src="mock-api.js"></script>
+<script>
+'use strict';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FA_D = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const FA_N = n => FA_D(Math.round(n).toLocaleString('en-US')).replace(/,/g,'٬');
+
+// API مشترک با shop-app
+let api;
+if (SHOP_CONFIG.API_URL === 'LOCAL_MOCK') {
+  api = {
+    async getInvoice(id){
+      const db = JSON.parse(localStorage.getItem('fara_mock_orders') || '[]');
+      const o = db.find(x => x.id === id);
+      if (!o) return { ok:false };
+      const PAY = { waitpay:'منتظر پرداخت', receipt:'رسید دریافت شد', paidok:'پرداخت تأیید شد', reject:'رد شد' };
+      const ORD = { new:'ثبت سفارش', receipt:'منتظر تأیید رسید', prep:'در حال آماده‌سازی', sent:'ارسال شد', done:'تکمیل شد', cancel:'لغو شد' };
+      o.payStatusLabel = PAY[o.payStatus]; o.orderStatusLabel = ORD[o.orderStatus];
+      o.dateFa = new Date(o.createdAt).toLocaleString('fa-IR');
+      return { ok:true, order:o };
+    }
+  };
+} else {
+  api = {
+    async getInvoice(id){
+      const r = await fetch(SHOP_CONFIG.API_URL + '?' + new URLSearchParams({action:'invoice', orderId:id}));
+      return r.json();
+    }
+  };
+}
+
+const id = new URLSearchParams(location.search).get('order');
+if (!id) document.getElementById('sheet').innerHTML = 'شناسه سفارش مشخص نیست.';
+
+api.getInvoice(id).then(res => {
+  if (!res.ok) { document.getElementById('sheet').innerHTML = '<div style="text-align:center;padding:40px">فاکتور یافت نشد.</div>'; return; }
+  const o = res.order;
+  document.getElementById('sheet').innerHTML = `
+    <div class="head">
+      <div class="brand"><span class="mark">📚</span>
+        <div><h1>انتشارات فرا</h1><small>فروشگاه اینترنتی کتاب‌های مدیریت</small></div>
+      </div>
+      <div class="meta">
+        شماره فاکتور: <b>${esc(o.code)}</b><br>
+        تاریخ ثبت: <b>${esc(o.dateFa)}</b><br>
+        وضعیت: <span class="badge">${esc(o.payStatusLabel)} / ${esc(o.orderStatusLabel)}</span>
+      </div>
+    </div>
+    <h2>اطلاعات خریدار</h2>
+    <div class="cust">
+      <b>${esc(o.customer.name)}</b> — ${esc(o.customer.phone)}<br>
+      ${esc(o.customer.province)}، ${esc(o.customer.city)}، ${esc(o.customer.address)}
+      ${o.customer.postal ? '<br>کد پستی: ' + esc(o.customer.postal) : ''}
+      ${o.customer.note ? '<br>توضیحات: ' + esc(o.customer.note) : ''}
+    </div>
+    <h2>اقلام سفارش</h2>
+    <table>
+      <thead><tr><th>ردیف</th><th>عنوان</th><th>تعداد</th><th>قیمت واحد</th><th>مبلغ ردیف</th></tr></thead>
+      <tbody>
+        ${o.items.map((it, i) => `<tr><td>${FA_D(i+1)}</td><td>${esc(it.title)}</td><td>${FA_D(it.qty)}</td><td>${FA_N(it.unitRials/10)} تومان</td><td>${FA_N(it.unitRials*it.qty/10)} تومان</td></tr>`).join('')}
+        <tr><td colspan="4">جمع کتاب‌ها</td><td>${FA_N(o.itemsTotalRials/10)} تومان</td></tr>
+        <tr><td colspan="4">هزینه ارسال</td><td>${FA_N(o.shippingRials/10)} تومان</td></tr>
+        <tr class="total"><td colspan="4">مبلغ نهایی</td><td>${FA_N(o.totalRials/10)} تومان</td></tr>
+      </tbody>
+    </table>
+    <div class="notice">⚠️ ثبت این سفارش به معنای تأیید پرداخت نیست. پرداخت کارت‌به‌کارت شما پس از بررسی تصویر رسید توسط واحد فروش تأیید و سپس سفارش ارسال می‌شود. برای پیگیری، کد سفارش را نزد خود نگه دارید.</div>
+    <div class="btns">
+      <button class="print" onclick="print()">🖨 چاپ / ذخیره PDF</button>
+      <button class="back" onclick="location.href='index.html'">بازگشت به فروشگاه</button>
+    </div>`;
+});
+</script>
+</body>
+</html>
