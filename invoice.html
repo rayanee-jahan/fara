@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="favicon.png">
 <title>فاکتور سفارش | انتشارات فرا</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <style>
@@ -12,7 +13,7 @@ body{font-family:"Vazirmatn",Tahoma,sans-serif;background:#f2f0ea;color:var(--in
 .sheet{max-width:800px;margin:auto;background:#fff;border-radius:16px;padding:36px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
 .head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--green);padding-bottom:18px}
 .brand{display:flex;align-items:center;gap:14px}
-.brand .mark{font-size:2.6rem}
+.brand img.mark{width:72px;height:72px;object-fit:contain;border-radius:16px;border:1px solid var(--line);background:#fff;padding:4px}
 .brand h1{font-size:1.35rem;color:var(--green-deep)}
 .brand small{color:#5b6b64;font-size:.8rem;display:block}
 .meta{text-align:left;font-size:.85rem;color:#5b6b64}
@@ -82,7 +83,7 @@ api.getInvoice(id).then(res => {
   const o = res.order;
   document.getElementById('sheet').innerHTML = `
     <div class="head">
-      <div class="brand"><span class="mark">📚</span>
+      <div class="brand"><img class="mark" src="logo.png" alt="لوگوی انتشارات فرا">
         <div><h1>انتشارات فرا</h1><small>فروشگاه اینترنتی کتاب‌های مدیریت</small></div>
       </div>
       <div class="meta">
@@ -104,8 +105,9 @@ api.getInvoice(id).then(res => {
       <tbody>
         ${o.items.map((it, i) => `<tr><td>${FA_D(i+1)}</td><td>${esc(it.title)}</td><td>${FA_D(it.qty)}</td><td>${FA_N(it.unitRials/10)} تومان</td><td>${FA_N(it.unitRials*it.qty/10)} تومان</td></tr>`).join('')}
         <tr><td colspan="4">جمع کتاب‌ها</td><td>${FA_N(o.itemsTotalRials/10)} تومان</td></tr>
-        <tr><td colspan="4">هزینه ارسال</td><td>${FA_N(o.shippingRials/10)} تومان</td></tr>
-        <tr class="total"><td colspan="4">مبلغ نهایی</td><td>${FA_N(o.totalRials/10)} تومان</td></tr>
+        ${o.discountRials > 0 ? `<tr><td colspan="4">تخفیف کد «${esc(o.discountCode)}» (قبل: ${FA_N(o.itemsTotalRials/10)} تومان)</td><td style="color:var(--green)">−${FA_N(o.discountRials/10)} تومان</td></tr>` : ''}
+        <tr><td colspan="4">هزینه ارسال</td><td>${o.freeShipping ? '<b style="color:var(--green)">ارسال رایگان</b>' : FA_N(o.shippingRials/10) + ' تومان'}</td></tr>
+        <tr class="total"><td colspan="4">مبلغ نهایی قابل پرداخت</td><td>${FA_N(o.totalRials/10)} تومان</td></tr>
       </tbody>
     </table>
     <div class="notice">⚠️ ثبت این سفارش به معنای تأیید پرداخت نیست. پرداخت کارت‌به‌کارت شما پس از بررسی تصویر رسید توسط واحد فروش تأیید و سپس سفارش ارسال می‌شود. برای پیگیری، کد سفارش را نزد خود نگه دارید.</div>

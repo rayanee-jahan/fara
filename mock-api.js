@@ -39,20 +39,32 @@ function createMockAPI(){
       const id = 'mock-' + Date.now() + '-' + seq;
       const code = SHOP_CONFIG.ORDER_PREFIX + '-' + String(seq).padStart(5, '0');
       const db = load();
+      // ⭐ شبیه‌سازی همان قوانین سروری Code.gs:
+      const itemsTotal = order.items.reduce((s, i) => s + (Number(i.unitRials) || 0) * i.qty, 0);
+      const totalQty = order.items.reduce((s, i) => s + i.qty, 0);
+      const freeShip = totalQty >= SHOP_CONFIG.FREE_SHIPPING_MIN_QTY;
+      const shipping = freeShip ? 0 : SHOP_CONFIG.SHIPPING * 10;
+      const givenCode = String(order.discountCode || '').trim().toLowerCase();
+      const dc = givenCode ? SHOP_CONFIG.DISCOUNT_CODES[givenCode] : null;
+      if (givenCode && !dc) return { ok: false, error: 'کد تخفیف معتبر نیست.' };
+      const discountAmount = dc ? Math.round(itemsTotal * dc.percent / 100) : 0;
+      const total = itemsTotal - discountAmount + shipping;
       db.push({
         id, code, seq,
         createdAt: now(),
         customer: c,
         items: order.items,
-        itemsTotalRials: order.itemsTotalRials,
-        shippingRials: order.shippingRials,
-        totalRials: order.totalRials,
+        itemsTotalRials: itemsTotal,
+        discountCode: givenCode, discountRials: discountAmount,
+        shippingRials: shipping, freeShipping: freeShip,
+        totalRials: total,
         receiptUploaded: false, receiptFile: null,
         payStatus: 'waitpay', orderStatus: 'new',
         adminNote: '',
+        history: [{ at: now(), by: 'customer', pay: 'waitpay', ord: 'new', note: '' }],
       });
       saveDB(db);
-      return { ok: true, id, code, total: order.totalRials };
+      return { ok: true, id, code, total, itemsTotal, discountCode: givenCode, discountAmount, shipping, freeShip };
     },
 
     async uploadReceipt(orderId, fileName, mime, b64){

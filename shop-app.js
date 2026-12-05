@@ -41,8 +41,13 @@ const saveCart = () => { try { localStorage.setItem('fara_cart', JSON.stringify(
 
 const cartTotalRials = () => Object.entries(cart).reduce((s,[t,q]) => s + (PRICE[t]||0)*q, 0);
 const cartCount = () => Object.values(cart).reduce((s,q)=>s+q, 0);
-const shippingRials = () => cartCount() ? SHOP_CONFIG.SHIPPING * 10 : 0;
-const grandTotalRials = () => cartTotalRials() + shippingRials();
+// ⭐ ارسال رایگان: مجموع «نسخه‌ها» ≥ حد — نه تعداد ردیف‌ها
+const freeShipping = () => cartCount() >= SHOP_CONFIG.FREE_SHIPPING_MIN_QTY;
+const shippingRials = () => !cartCount() || freeShipping() ? 0 : SHOP_CONFIG.SHIPPING * 10;
+// ⭐ کد تخفیف فعال (case‌حساس نیست)
+let discount = { code: '', percent: 0 }; // {code, percent}
+const discountRials = () => discount.code ? Math.round(cartTotalRials() * discount.percent / 100) : 0;
+const grandTotalRials = () => cartTotalRials() - discountRials() + shippingRials();
 
 /* ---------- عناصر سبد (ساخته‌شده با همان زبان طراحی سایت) ---------- */
 function buildCartUI(){
@@ -73,6 +78,9 @@ function buildCartUI(){
 .cart-foot{border-top:1px solid var(--line);padding:14px 22px;background:var(--paper)}
 .cart-row{display:flex;justify-content:space-between;font-size:.9rem;padding:3px 0}
 .cart-row.total{font-weight:800;color:var(--green-deep);font-size:1.02rem;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+.ship-hint{font-size:.72rem;color:var(--gold);font-weight:700;text-align:center;padding:4px 0}
+.rm-discount{background:none;border:none;color:#b3392f;font-size:.75rem;cursor:pointer;font-family:inherit;padding:2px 0;text-decoration:underline}
+.discount-box{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
 .btn{padding:11px 24px;border-radius:999px;font-family:inherit;font-weight:800;font-size:.92rem;border:none;cursor:pointer;transition:.2s}
 .btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green-dark)}
 .btn-primary:disabled{opacity:.55;cursor:wait}
@@ -174,8 +182,19 @@ function renderCartStep(){
     : `<div class="cart-empty">سبد خرید خالی است.<br>از فهرست کتاب‌ها انتخاب کنید.</div>`;
 
   UI.foot.innerHTML = entries.length ? `
-    <div class="cart-row"><span>جمع کتاب‌ها</span><span>${FA_N(cartTotalRials()/10)} تومان</span></div>
-    <div class="cart-row"><span>هزینه ارسال</span><span>${FA_N(shippingRials()/10)} تومان</span></div>
+    <div class="cart-row"><span>جمع کتاب‌ها (${FA_D(cartCount())} نسخه)</span><span>${FA_N(cartTotalRials()/10)} تومان</span></div>
+    <div class="discount-box">
+      ${discount.code
+        ? `<div class="cart-row"><span>تخفیف «${esc(discount.code)}» (${FA_D(discount.percent)}٪)</span><span style="color:var(--green)">−${FA_N(discountRials()/10)} تومان</span></div>
+           <button class="rm-discount" id="rmDiscount">✕ حذف کد تخفیف</button>`
+        : `<div style="display:flex;gap:8px;margin:6px 0">
+             <input id="discountInput" placeholder="کد تخفیف دارید؟" style="flex:1;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:.85rem">
+             <button class="btn btn-gold" id="applyDiscount" style="padding:8px 16px;font-size:.82rem">اعمال</button>
+           </div>`}
+    </div>
+    <div class="cart-row"><span>هزینه ارسال</span>
+      <span>${freeShipping() ? '<b style="color:var(--green)">ارسال رایگان 🎉</b>' : FA_N(shippingRials()/10) + ' تومان'}</span></div>
+    ${!freeShipping() ? `<div class="ship-hint">✨ با خرید ${FA_D(SHOP_CONFIG.FREE_SHIPPING_MIN_QTY)} نسخه یا بیشتر، ارسال رایگان می‌شود</div>` : ''}
     <div class="cart-row total"><span>مبلغ نهایی</span><span>${FA_N(grandTotalRials()/10)} تومان</span></div>
     <div style="display:flex;gap:10px;margin-top:12px">
       <button class="btn btn-ghost" id="clearCart">خالی کردن</button>
@@ -188,7 +207,12 @@ function renderInfoStep(){
   const saved = JSON.parse(localStorage.getItem('fara_customer') || '{}');
   UI.body.innerHTML = `
     <div class="chk-steps"><div class="st on">۱. سبد</div><div class="st on">۲. اطلاعات</div><div class="st">۳. پرداخت</div></div>
-    <div class="order-banner">جمع سفارش: <b>${FA_N(grandTotalRials()/10)} تومان</b> (ارسال: ${FA_N(shippingRials()/10)} تومان)</div>
+    <div class="order-banner" style="line-height:2.2">
+      جمع کتاب‌ها (${FA_D(cartCount())} نسخه): <b>${FA_N(cartTotalRials()/10)} تومان</b><br>
+      ${discount.code ? `تخفیف «${esc(discount.code)}» (${FA_D(discount.percent)}٪): <b style="color:var(--green)">−${FA_N(discountRials()/10)} تومان</b><br>` : ''}
+      ارسال: <b>${freeShipping() ? 'رایگان 🎉' : FA_N(shippingRials()/10) + ' تومان'}</b><br>
+      مبلغ نهایی: <b>${FA_N(grandTotalRials()/10)} تومان</b>
+    </div>
     <form class="cart-form" id="infoForm">
       <label>نام و نام خانوادگی *</label><input name="name" required maxlength="80" value="${esc(saved.name||'')}">
       <label>شماره موبایل *</label><input name="phone" required inputmode="numeric" pattern="09[0-9]{9}" maxlength="11" value="${esc(saved.phone||'')}" placeholder="09xxxxxxxxx">
@@ -243,7 +267,31 @@ async function onDrawerClick(e){
   if (dec){ const k = dec.dataset.dec; cart[k] = Math.max((cart[k]||1)-1,0); if(!cart[k]) delete cart[k]; saveCart(); renderAll(); return; }
   if (inc){ const k = inc.dataset.inc; cart[k] = Math.min((cart[k]||0)+1, SHOP_CONFIG.MAX_QTY); saveCart(); renderAll(); return; }
   if (rm){ delete cart[rm.dataset.rm]; saveCart(); renderAll(); return; }
-  if (t.id === 'clearCart'){ if(confirm('سبد خرید خالی شود؟')){ cart={}; saveCart(); renderAll(); } return; }
+  if (t.id === 'clearCart'){ if(confirm('سبد خرید خالی شود؟')){ cart={}; discount={code:'',percent:0}; saveCart(); renderAll(); } return; }
+  if (t.id === 'applyDiscount'){
+    const inp = UI.body.querySelector('#discountInput') || UI.foot.querySelector('#discountInput');
+    const code = (inp?.value || '').trim().toLowerCase();
+    const def = SHOP_CONFIG.DISCOUNT_CODES[code];
+    if (!code) return;
+    if (!def){
+      // خطای فارسی واضح؛ سبد بدون تغییر می‌ماند
+      let errEl = UI.foot.querySelector('#discErr');
+      if (!errEl){
+        errEl = document.createElement('div');
+        errEl.id = 'discErr';
+        errEl.className = 'cart-err show';
+        errEl.style.marginTop = '6px';
+        UI.foot.querySelector('.discount-box').appendChild(errEl);
+      }
+      errEl.textContent = '❌ کد تخفیف وارد شده معتبر نیست. دوباره بررسی کنید یا بدون کد ادامه دهید.';
+      setTimeout(() => errEl?.remove(), 4000);
+      return;
+    }
+    discount = { code, percent: def.percent };
+    renderAll();
+    return;
+  }
+  if (t.id === 'rmDiscount'){ discount = {code:'',percent:0}; renderAll(); return; }
   if (t.id === 'toInfo'){ if(!cartCount()) return; renderAll('info'); return; }
   if (t.id === 'backCart'){ renderAll('cart'); return; }
   if (t.id === 'copyCard'){
@@ -284,6 +332,7 @@ async function onDrawerSubmit(e){
       customer,
       items: entries.map(([title, qty]) => ({ title, qty, unitRials: PRICE[title] })),
       itemsTotalRials: cartTotalRials(),
+      discountCode: discount.code, // سرور خودش اعتبارسنجی و محاسبه می‌کند
       shippingRials: shippingRials(),
       totalRials: grandTotalRials(),
     };
