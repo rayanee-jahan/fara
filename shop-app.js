@@ -195,7 +195,7 @@ function renderCartStep(){
     </div>
     <div class="cart-row"><span>هزینه ارسال</span>
       <span>${freeShipping() ? '<b style="color:var(--green)">ارسال رایگان 🎉</b>' : FA_N(shippingRials()/10) + ' تومان'}</span></div>
-    ${!freeShipping() ? `<div class="ship-hint">✨ با کد تخفیف «gahnameh» و خرید ${FA_D(SHOP_CONFIG.FREE_SHIPPING_MIN_QTY)} نسخه یا بیشتر، ارسال رایگان می‌شود</div>` : ''}
+    ${!freeShipping() ? '' : ''}
     <div class="cart-row total"><span>مبلغ نهایی</span><span>${FA_N(grandTotalRials()/10)} تومان</span></div>
     <div style="display:flex;gap:10px;margin-top:12px">
       <button class="btn btn-ghost" id="clearCart">خالی کردن</button>
