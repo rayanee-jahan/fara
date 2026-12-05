@@ -42,11 +42,12 @@ function createMockAPI(){
       // ⭐ شبیه‌سازی همان قوانین سروری Code.gs:
       const itemsTotal = order.items.reduce((s, i) => s + (Number(i.unitRials) || 0) * i.qty, 0);
       const totalQty = order.items.reduce((s, i) => s + i.qty, 0);
-      const freeShip = totalQty >= SHOP_CONFIG.FREE_SHIPPING_MIN_QTY;
-      const shipping = freeShip ? 0 : SHOP_CONFIG.SHIPPING * 10;
       const givenCode = String(order.discountCode || '').trim().toLowerCase();
       const dc = givenCode ? SHOP_CONFIG.DISCOUNT_CODES[givenCode] : null;
       if (givenCode && !dc) return { ok: false, error: 'کد تخفیف معتبر نیست.' };
+      // ⭐ ارسال رایگان فقط با «کد معتبر اعمال‌شده» AND نسخه‌ها ≥ حد
+      const freeShip = !!dc && totalQty >= SHOP_CONFIG.FREE_SHIPPING_MIN_QTY;
+      const shipping = freeShip ? 0 : SHOP_CONFIG.SHIPPING * 10;
       const discountAmount = dc ? Math.round(itemsTotal * dc.percent / 100) : 0;
       const total = itemsTotal - discountAmount + shipping;
       db.push({

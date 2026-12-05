@@ -41,11 +41,12 @@ const saveCart = () => { try { localStorage.setItem('fara_cart', JSON.stringify(
 
 const cartTotalRials = () => Object.entries(cart).reduce((s,[t,q]) => s + (PRICE[t]||0)*q, 0);
 const cartCount = () => Object.values(cart).reduce((s,q)=>s+q, 0);
-// ⭐ ارسال رایگان: مجموع «نسخه‌ها» ≥ حد — نه تعداد ردیف‌ها
-const freeShipping = () => cartCount() >= SHOP_CONFIG.FREE_SHIPPING_MIN_QTY;
+// ⭐ کد تخفیفِ اعمال‌شده (بعد از اعتبارسنجی موفق؛ case‌حساس نیست)
+// discount فقط وقتی مقدار دارد که کد واقعاً معتبر و اعمال شده باشد.
+let discount = { code: '', percent: 0 };
+// ⭐ ارسال رایگان: فقط اگر کد تخفیف معتبر «اعمال شده» باشد AND مجموع نسخه‌ها ≥ حد
+const freeShipping = () => !!discount.code && cartCount() >= SHOP_CONFIG.FREE_SHIPPING_MIN_QTY;
 const shippingRials = () => !cartCount() || freeShipping() ? 0 : SHOP_CONFIG.SHIPPING * 10;
-// ⭐ کد تخفیف فعال (case‌حساس نیست)
-let discount = { code: '', percent: 0 }; // {code, percent}
 const discountRials = () => discount.code ? Math.round(cartTotalRials() * discount.percent / 100) : 0;
 const grandTotalRials = () => cartTotalRials() - discountRials() + shippingRials();
 
@@ -194,7 +195,7 @@ function renderCartStep(){
     </div>
     <div class="cart-row"><span>هزینه ارسال</span>
       <span>${freeShipping() ? '<b style="color:var(--green)">ارسال رایگان 🎉</b>' : FA_N(shippingRials()/10) + ' تومان'}</span></div>
-    ${!freeShipping() ? `<div class="ship-hint">✨ با خرید ${FA_D(SHOP_CONFIG.FREE_SHIPPING_MIN_QTY)} نسخه یا بیشتر، ارسال رایگان می‌شود</div>` : ''}
+    ${!freeShipping() ? `<div class="ship-hint">✨ با کد تخفیف «gahnameh» و خرید ${FA_D(SHOP_CONFIG.FREE_SHIPPING_MIN_QTY)} نسخه یا بیشتر، ارسال رایگان می‌شود</div>` : ''}
     <div class="cart-row total"><span>مبلغ نهایی</span><span>${FA_N(grandTotalRials()/10)} تومان</span></div>
     <div style="display:flex;gap:10px;margin-top:12px">
       <button class="btn btn-ghost" id="clearCart">خالی کردن</button>
