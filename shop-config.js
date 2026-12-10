@@ -24,7 +24,7 @@ const SHOP_CONFIG = {
 
   // ⭐ کد تخفیف‌ها (به حروف بزرگ/کوچک حساس نیست — سرور همان لیست را دارد)
   DISCOUNT_CODES: {
-    'gahnameh': { percent: 20, label: 'تخفیف ۲۰٪ گاه‌نامه' },
+    'gahnamemodir': { percent: 20, label: 'تخفیف ۲۰٪ گاه‌نامه مدیریت' },
   },
 
   // پیش‌شماره کد سفارش
